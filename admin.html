@@ -1,0 +1,179 @@
+
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MenuMitra Master Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3ef;font-family:Arial;color:#29231e}
+header{background:#6d2b1f;color:white;padding:20px;text-align:center}
+main{max-width:850px;margin:auto;padding:15px}
+.card,.hotel{background:white;padding:16px;border-radius:13px;margin:12px 0;box-shadow:0 2px 10px #0001}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+button{background:#8b3827;color:white;border:0;padding:11px 15px;border-radius:8px;margin:4px;cursor:pointer}
+.secondary{background:#66584f}
+.hide{display:none}
+.small{font-size:13px;color:#666;overflow-wrap:anywhere}
+.status{font-weight:bold;color:#8b3827}
+</style>
+</head>
+<body>
+<header>
+<h1>MenuMitra</h1>
+<div>Master Admin Dashboard</div>
+</header>
+<main>
+<section class="card" id="loginBox">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+<p id="message" class="small"></p>
+</section>
+
+<section id="dashboard" class="hide">
+<div class="card">
+<h2>Master Admin</h2>
+<p id="adminInfo" class="small"></p>
+<button class="secondary" id="logoutBtn">Logout</button>
+</div>
+
+<div class="card">
+<h2>नया होटल जोड़ें</h2>
+<input id="hotelName" placeholder="होटल का नाम">
+<input id="ownerEmail" type="email" placeholder="होटल मालिक का ईमेल">
+<input id="phone" type="tel" placeholder="मोबाइल नंबर">
+<button id="addHotel">होटल जोड़ें</button>
+<p id="hotelMessage" class="small"></p>
+</div>
+
+<div class="card">
+<h2>मेरे होटल</h2>
+<div id="hotelList">होटल लोड हो रहे हैं...</div>
+</div>
+</section>
+</main>
+
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import{getDatabase,ref,push,set,onValue,update}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+
+const firebaseConfig={
+apiKey:'AIzaSyA2B-6B35Jf3M4X0iVbfAzK3i9mrIrYmMs',
+authDomain:'menumitra-47eb8.firebaseapp.com',
+databaseURL:'https://menumitra-47eb8-default-rtdb.asia-southeast1.firebasedatabase.app',
+projectId:'menumitra-47eb8',
+storageBucket:'menumitra-47eb8.firebasestorage.app',
+messagingSenderId:'366607835126',
+appId:'1:366607835126:web:76698495d579104432b1d7'
+};
+
+const ADMIN_UID='NP8aPTvcjbNSDHeoBjHu79VPL5y1';
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const auth=getAuth(app);
+const $=id=>document.getElementById(id);
+let stopHotels=null;
+
+$('loginBtn').onclick=async()=>{
+try{
+await signInWithEmailAndPassword(auth,$('email').value,$('password').value);
+$('message').textContent='Login सफल';
+}catch(e){$('message').textContent='Login Error: '+e.message}
+};
+
+$('logoutBtn').onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,user=>{
+if(user && user.uid===ADMIN_UID){
+$('loginBox').classList.add('hide');
+$('dashboard').classList.remove('hide');
+$('adminInfo').textContent='Logged in: '+user.email;
+loadHotels();
+}else{
+if(stopHotels){stopHotels();stopHotels=null}
+$('dashboard').classList.add('hide');
+$('loginBox').classList.remove('hide');
+if(user)signOut(auth);
+}
+});
+
+$('addHotel').onclick=async()=>{
+const name=$('hotelName').value.trim();
+const email=$('ownerEmail').value.trim();
+const phone=$('phone').value.trim();
+
+if(!name||!email||!phone){
+$('hotelMessage').textContent='तीनों जानकारी भरें।';
+return;
+}
+
+try{
+const hotelRef=push(ref(db,'hotels'));
+await set(hotelRef,{
+name:name,
+ownerEmail:email,
+phone:phone,
+status:'Active',
+createdAt:Date.now()
+});
+$('hotelMessage').textContent='होटल सफलतापूर्वक जुड़ गया।';
+$('hotelName').value='';
+$('ownerEmail').value='';
+$('phone').value='';
+}catch(e){
+$('hotelMessage').textContent='सेव नहीं हुआ: '+e.message;
+}
+};
+
+function loadHotels(){
+if(stopHotels)stopHotels();
+stopHotels=onValue(ref(db,'hotels'),snapshot=>{
+const hotels=snapshot.val()||{};
+const list=$('hotelList');
+list.replaceChildren();
+
+if(Object.keys(hotels).length===0){
+list.textContent='अभी कोई होटल नहीं जुड़ा है।';
+return;
+}
+
+Object.entries(hotels).forEach(([id,h])=>{
+const box=document.createElement('div');
+box.className='hotel';
+
+const title=document.createElement('h3');
+title.textContent=h.name||'बिना नाम का होटल';
+
+const details=document.createElement('p');
+details.className='small';
+details.textContent='Owner: '+(h.ownerEmail||'-')+' | Phone: '+(h.phone||'-');
+
+const status=document.createElement('p');
+status.className='status';
+status.textContent='Status: '+(h.status||'Active');
+
+const btn=document.createElement('button');
+btn.className='secondary';
+btn.textContent=h.status==='Inactive'?'Activate':'Deactivate';
+btn.onclick=async()=>{
+try{
+await update(ref(db,'hotels/'+id),{
+status:h.status==='Inactive'?'Active':'Inactive'
+});
+}catch(e){alert('Update नहीं हुआ: '+e.message)}
+};
+
+box.append(title,details,status,btn);
+list.append(box);
+});
+},error=>{
+$('hotelList').textContent='Database Error: '+error.message;
+});
+}
+</script>
+</body>
+</html>
