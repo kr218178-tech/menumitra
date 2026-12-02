@@ -1,8 +1,224 @@
-<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MenuMitra Owner</title><style>*{box-sizing:border-box}body{margin:0;background:#f6f3ef;font-family:Arial,sans-serif;color:#29231e}.head{background:#6d2b1f;color:white;padding:20px;text-align:center}.head h1{margin:0 0 5px}.wrap{max-width:800px;margin:auto;padding:15px}.card,.order{background:white;border-radius:13px;padding:15px;margin:12px 0;box-shadow:0 2px 10px #00000010}input{width:100%;padding:12px;margin:6px 0;border:1px solid #ddd;border-radius:8px}button{border:0;border-radius:8px;padding:10px 13px;background:#8b3827;color:white;font-weight:bold;margin:4px;cursor:pointer}.secondary{background:#66584f}.status{font-weight:bold;color:#8b3827}.small{font-size:13px;color:#666}.row{display:flex;gap:6px;flex-wrap:wrap}.hide{display:none}.order h3{margin:0 0 8px}.error{color:#b00020}</style></head><body><header class="head"><h1>MenuMitra Owner</h1><div>Maa Aadya Café ❤️ · Orders Dashboard</div></header><main class="wrap"><section class="card" id="loginCard"><h2>Owner Login</h2><p class="small">पहली बार अपना ईमेल और पासवर्ड डालकर Create Owner Account चुनें। इसके बाद Login करें।</p><input id="email" type="email" placeholder="Owner email"><input id="password" type="password" placeholder="Password (कम से कम 6 अक्षर)"><div class="row"><button id="signup">Create Owner Account</button><button class="secondary" id="login">Login</button></div><p id="authMsg" class="small"></p><p class="small">Account बनने के बाद नीचे दिखने वाला UID सुरक्षित रखें; Firebase Rules में उसी UID को owner access देंगे।</p><p id="uid" class="small"></p></section><section id="dashboard" class="hide"><div class="card"><b>Dashboard चालू है</b><p class="small" id="who"></p><button class="secondary" id="logout">Logout</button><button id="refresh">Refresh Orders</button></div><div id="orders"></div></section></main>
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MenuMitra Owner</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3ef;font-family:Arial;color:#29231e}
+header{background:#6d2b1f;color:white;padding:20px;text-align:center}
+main{max-width:850px;margin:auto;padding:15px}
+.card,.item{background:white;padding:16px;border-radius:13px;margin:12px 0;box-shadow:0 2px 10px #0001}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+button{border:0;border-radius:8px;padding:11px 14px;background:#8b3827;color:white;font-weight:bold;margin:4px}
+.secondary{background:#66584f}
+.danger{background:#b3261e}
+.small{font-size:13px;color:#666}
+.hide{display:none}
+.item img{width:75px;height:75px;object-fit:cover;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+<h2>MenuMitra</h2>
+<div>Maa Aadya Café ❤️ · Owner Dashboard</div>
+</header>
+<main>
+<section class="card" id="loginCard">
+<h3>Owner Login</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+<p id="message" class="small"></p>
+</section>
+
+<section id="dashboard" class="hide">
+<div class="card">
+<b>Dashboard चालू है</b>
+<p id="who" class="small"></p>
+<button class="secondary" id="logoutBtn">Logout</button>
+</div>
+
+<div class="card">
+<h3>➕ Add Menu Item</h3>
+<input id="itemName" placeholder="Item का नाम">
+<input id="itemPrice" type="number" placeholder="कीमत ₹">
+<input id="itemPhoto" placeholder="Photo URL (optional)">
+<button id="addBtn">Add Item</button>
+<p id="menuMessage" class="small"></p>
+</div>
+
+<div class="card">
+<h3>🍽️ आपका Menu</h3>
+<div id="menuList">Loading...</div>
+</div>
+
+<div class="card">
+<h3>📋 Customer Orders</h3>
+<button class="secondary" id="refreshBtn">Refresh Orders</button>
+<div id="orders">Loading...</div>
+</div>
+</section>
+</main>
+
 <script type="module">
-import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';import{getDatabase,ref,onValue,update}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-const firebaseConfig={apiKey:'AIzaSyA2B-6B35Jf3M4X0iVbfAzK3i9mrIrYmMs',authDomain:'menumitra-47eb8.firebaseapp.com',databaseURL:'https://menumitra-47eb8-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'menumitra-47eb8',storageBucket:'menumitra-47eb8.firebasestorage.app',messagingSenderId:'366607835126',appId:'1:366607835126:web:76698495d579104432b1d7'};const app=initializeApp(firebaseConfig),db=getDatabase(app),auth=getAuth(app);const $=id=>document.getElementById(id);let stop=null;
-$('signup').onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,$('email').value,$('password').value);$('authMsg').textContent='Account बन गया। अपना UID नीचे से कॉपी करें।';$('uid').textContent='Owner UID: '+c.user.uid}catch(e){$('authMsg').textContent=e.message}};$('login').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value,$('password').value)}catch(e){$('authMsg').textContent=e.message}};$('logout').onclick=()=>signOut(auth);$('refresh').onclick=()=>{if(auth.currentUser)load()};
-function load(){if(stop)stop();stop=onValue(ref(db,'orders'),snap=>{const data=snap.val()||{};const arr=Object.entries(data).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));$('orders').innerHTML=arr.length?'':'<div class="card">अभी कोई ऑर्डर नहीं आया।</div>';arr.forEach(([id,o])=>{const el=document.createElement('article');el.className='order';const lines=(o.items||[]).map(x=>`${x.name} × ${x.qty} — ₹${x.price*x.qty}`).join('<br>');el.innerHTML=`<h3>टेबल ${o.table||'-'} · ₹${o.total||0}</h3><div>${lines}</div><p class="status">Status: ${o.status||'New'}</p><div class="row"><button data-id="${id}" data-status="Accepted">Accept</button><button data-id="${id}" data-status="Preparing">Preparing</button><button data-id="${id}" data-status="Ready">Ready</button></div><div class="small">Order ID: ${id}</div>`;$('orders').append(el)});document.querySelectorAll('[data-status]').forEach(b=>b.onclick=()=>update(ref(db,'orders/'+b.dataset.id),{status:b.dataset.status}))},e=>{$('orders').innerHTML='<div class="card error">Orders load नहीं हुए: '+e.message+'</div>'})}
-onAuthStateChanged(auth,user=>{if(user){$('loginCard').classList.add('hide');$('dashboard').classList.remove('hide');$('who').textContent='Logged in: '+user.email+' | UID: '+user.uid;load()}else{$('loginCard').classList.remove('hide');$('dashboard').classList.add('hide');if(stop)stop()}});
-</script></body></html>
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import{getDatabase,ref,push,set,update,remove,onValue}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+
+const firebaseConfig={
+apiKey:'AIzaSyA2B-6B35Jf3M4X0iVbfAzK3i9mrIrYmMs',
+authDomain:'menumitra-47eb8.firebaseapp.com',
+databaseURL:'https://menumitra-47eb8-default-rtdb.asia-southeast1.firebasedatabase.app',
+projectId:'menumitra-47eb8',
+storageBucket:'menumitra-47eb8.firebasestorage.app',
+messagingSenderId:'366607835126',
+appId:'1:366607835126:web:76698495d579104432b1d7'
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const auth=getAuth(app);
+const HOTEL_ID='-P7r2Aar_qAXk0FL8www';
+const ADMIN_UID='NP8aPTvcjbNSDHeoBjHu79VPL5y1';
+const $=id=>document.getElementById(id);
+let menuStop=null,orderStop=null;
+
+$('loginBtn').onclick=async()=>{
+try{
+await signInWithEmailAndPassword(auth,$('email').value,$('password').value);
+$('message').textContent='Login successful';
+}catch(e){$('message').textContent=e.message}
+};
+
+$('logoutBtn').onclick=()=>signOut(auth);
+$('refreshBtn').onclick=()=>loadOrders();
+
+onAuthStateChanged(auth,user=>{
+if(user&&user.uid===ADMIN_UID){
+$('loginCard').classList.add('hide');
+$('dashboard').classList.remove('hide');
+$('who').textContent='Logged in: '+user.email;
+loadMenu();
+loadOrders();
+}else{
+if(user)signOut(auth);
+$('loginCard').classList.remove('hide');
+$('dashboard').classList.add('hide');
+if(menuStop)menuStop();
+if(orderStop)orderStop();
+$('message').textContent=user?'इस अकाउंट को Admin access नहीं है।':'';
+}
+});
+
+$('addBtn').onclick=async()=>{
+const name=$('itemName').value.trim();
+const price=Number($('itemPrice').value);
+const photo=$('itemPhoto').value.trim();
+if(!name||!Number.isFinite(price)||price<=0){
+$('menuMessage').textContent='सही नाम और कीमत डालें।';
+return;
+}
+try{
+const newRef=push(ref(db,'menus/'+HOTEL_ID+'/items'));
+await set(newRef,{name,price,photo,available:true});
+$('itemName').value='';
+$('itemPrice').value='';
+$('itemPhoto').value='';
+$('menuMessage').textContent='Menu item जोड़ दिया गया!';
+}catch(e){$('menuMessage').textContent=e.message}
+};
+
+function loadMenu(){
+if(menuStop)menuStop();
+menuStop=onValue(ref(db,'menus/'+HOTEL_ID+'/items'),snap=>{
+const list=$('menuList');
+list.innerHTML='';
+if(!snap.exists()){list.textContent='अभी कोई Menu Item नहीं है।';return}
+snap.forEach(child=>{
+const item=child.val(),id=child.key;
+const box=document.createElement('div');
+box.className='item';
+const title=document.createElement('b');
+title.textContent=item.name+' — ₹'+item.price;
+box.append(title);
+if(item.photo){
+const img=document.createElement('img');
+img.src=item.photo;
+img.alt=item.name;
+box.append(document.createElement('br'),img);
+}
+const status=document.createElement('p');
+status.className='small';
+status.textContent=item.available?'Available':'Unavailable';
+box.append(status);
+
+const edit=document.createElement('button');
+edit.textContent='Edit';
+edit.onclick=async()=>{
+const name=prompt('नया नाम:',item.name);
+if(name===null)return;
+const price=prompt('नई कीमत:',item.price);
+if(price===null)return;
+const n=Number(price);
+if(!name.trim()||!Number.isFinite(n)||n<=0){alert('सही नाम और कीमत डालें');return}
+const photo=prompt('Photo URL:',item.photo||'');
+if(photo===null)return;
+try{await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{name:name.trim(),price:n,photo:photo.trim()})}
+catch(e){alert(e.message)}
+};
+
+const toggle=document.createElement('button');
+toggle.className='secondary';
+toggle.textContent=item.available?'Unavailable करें':'Available करें';
+toggle.onclick=()=>update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{available:!item.available});
+
+const del=document.createElement('button');
+del.className='danger';
+del.textContent='Delete';
+del.onclick=async()=>{
+if(confirm('क्या यह Item Delete करना है?')){
+try{await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id))}
+catch(e){alert(e.message)}
+}
+};
+box.append(edit,toggle,del);
+list.append(box);
+});
+},e=>{$('menuList').textContent='Menu Error: '+e.message});
+}
+
+function loadOrders(){
+if(orderStop)orderStop();
+orderStop=onValue(ref(db,'orders'),snap=>{
+const list=$('orders');
+list.innerHTML='';
+if(!snap.exists()){list.textContent='अभी कोई Order नहीं आया।';return}
+snap.forEach(child=>{
+const o=child.val(),id=child.key;
+const box=document.createElement('div');
+box.className='item';
+const heading=document.createElement('b');
+heading.textContent='Table '+(o.table||'-')+' — ₹'+(o.total||0);
+box.append(heading);
+const lines=document.createElement('p');
+lines.className='small';
+lines.textContent=(o.items||[]).map(x=>x.name+' × '+x.qty).join(', ');
+box.append(lines);
+const status=document.createElement('p');
+status.textContent='Status: '+(o.status||'New');
+box.append(status);
+['Accepted','Preparing','Ready'].forEach(s=>{
+const b=document.createElement('button');
+b.textContent=s;
+b.onclick=()=>update(ref(db,'orders/'+id),{status:s});
+box.append(b);
+});
+list.append(box);
+});
+},e=>{$('orders').textContent='Orders Error: '+e.message});
+}
+</script>
+</body>
+</html>
