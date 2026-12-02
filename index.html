@@ -1,14 +1,239 @@
+
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maa Aadya Café ❤️ | MenuMitra</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#fffaf2;color:#29231e}.hero{background:#6d2b1f;color:#fff;padding:22px 16px;text-align:center}.hero h1{margin:0 0 6px;font-size:25px}.hero p{margin:0;color:#ffe3c6}.wrap{max-width:760px;margin:auto;padding:16px}.table{background:#fff1db;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-weight:bold}.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.item{background:white;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #00000012}.item img{width:100%;height:112px;object-fit:cover}.item .info{padding:10px}.item h3{margin:0 0 6px;font-size:16px}.price{font-weight:bold;color:#8b3827;margin-bottom:9px}.btn{border:0;background:#8b3827;color:white;border-radius:9px;padding:10px 13px;font-weight:bold;cursor:pointer}.btn:disabled{opacity:.55}.qty{display:flex;align-items:center;gap:10px}.qty button{border:0;background:#f0dfd0;border-radius:8px;padding:5px 10px;font-size:18px}.cart{background:#fff;border-radius:14px;padding:15px;margin-top:18px;box-shadow:0 2px 10px #00000012}.cart h2{margin:0 0 10px;font-size:20px}.line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eee}.total{font-size:18px;font-weight:bold;text-align:right;margin:12px 0}.full{width:100%;padding:13px;font-size:16px}.msg{margin-top:12px;padding:10px;border-radius:9px;background:#e8f6e9;display:none}.muted{font-size:12px;color:#777;text-align:center;margin:20px 0 6px}
-</style></head><body><header class="hero"><h1>Maa Aadya Café ❤️</h1><p>MenuMitra · Scan • Select • Order</p></header><main class="wrap"><div class="table" id="tableLabel">टेबल नंबर: 1</div><div class="items" id="items"></div><section class="cart"><h2>🛒 आपका Cart</h2><div id="cartLines">अभी कोई आइटम नहीं जोड़ा गया।</div><div class="total" id="total">कुल: ₹0</div><button class="btn full" id="orderBtn" disabled>Order Now</button><div class="msg" id="msg"></div></section><div class="muted">Powered by MenuMitra</div></main>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maa Aadya Café ❤️ | MenuMitra</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#fffaf2;color:#29231e}
+.hero{background:#6d2b1f;color:white;padding:22px 16px;text-align:center}
+.hero h1{margin:0 0 6px;font-size:25px}
+.hero p{margin:0;color:#ffe3c6}
+.wrap{max-width:760px;margin:auto;padding:16px}
+.table{background:#fff1db;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-weight:bold}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.item{background:white;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px #00000012}
+.item img{width:100%;height:112px;object-fit:cover}
+.info{padding:10px}
+.item h3{margin:0 0 6px;font-size:16px}
+.price{font-weight:bold;color:#8b3827;margin-bottom:9px}
+.btn{border:0;background:#8b3827;color:white;border-radius:9px;padding:10px 13px;font-weight:bold;cursor:pointer}
+.btn:disabled{opacity:.55}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{border:0;background:#f0dfd0;border-radius:8px;padding:5px 10px;font-size:18px}
+.cart{background:white;border-radius:14px;padding:15px;margin-top:18px;box-shadow:0 2px 10px #00000012}
+.cart h2{margin:0 0 10px;font-size:20px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eee}
+.total{font-size:18px;font-weight:bold;text-align:right;margin:12px 0}
+.full{width:100%;padding:13px;font-size:16px}
+.msg{margin-top:12px;padding:10px;border-radius:9px;background:#e8f6e9;display:none}
+.muted{font-size:12px;color:#777;text-align:center;margin:20px 0 6px}
+</style>
+</head>
+<body>
+<header class="hero">
+<h1>Maa Aadya Café ❤️</h1>
+<p>MenuMitra · Scan • Select • Order</p>
+</header>
+<main class="wrap">
+<div class="table" id="tableLabel">टेबल नंबर: 1</div>
+<div id="menuMessage" class="msg" style="display:block">Menu लोड हो रहा है...</div>
+<div class="items" id="items"></div>
+<section class="cart">
+<h2>🛒 आपका Cart</h2>
+<div id="cartLines">अभी कोई आइटम नहीं जोड़ा गया।</div>
+<div class="total" id="total">कुल: ₹0</div>
+<button class="btn full" id="orderBtn" disabled>Order Now</button>
+<div class="msg" id="msg"></div>
+</section>
+<div class="muted">Powered by MenuMitra</div>
+</main>
+
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getDatabase, ref, push, set, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
-const firebaseConfig={apiKey:'AIzaSyA2B-6B35Jf3M4X0iVbfAzK3i9mrIrYmMs',authDomain:'menumitra-47eb8.firebaseapp.com',databaseURL:'https://menumitra-47eb8-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'menumitra-47eb8',storageBucket:'menumitra-47eb8.firebasestorage.app',messagingSenderId:'366607835126',appId:'1:366607835126:web:76698495d579104432b1d7'};
-const app=initializeApp(firebaseConfig),db=getDatabase(app);const params=new URLSearchParams(location.search);const table=params.get('table')||'1';document.getElementById('tableLabel').textContent='टेबल नंबर: '+table;
-const menu=[['पनीर बटर मसाला',180,'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600'],['दाल तड़का',130,'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600'],['वेज बिरयानी',150,'https://images.unsplash.com/photo-1563379091339-03246963d96c?w=600'],['बटर रोटी',20,'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600'],['मसाला डोसा',90,'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=600'],['चाय',20,'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?w=600']];const cart={};const items=document.getElementById('items');
-menu.forEach(([name,price,img],i)=>{const el=document.createElement('article');el.className='item';el.innerHTML=`<img src="${img}" alt="${name}"><div class="info"><h3>${name}</h3><div class="price">₹${price}</div><div id="ctrl${i}"><button class="btn">ADD</button></div></div>`;el.querySelector('button').onclick=()=>{cart[i]=(cart[i]||0)+1;render()};items.append(el)});
-function render(){let count=0,sum=0,html='';menu.forEach(([name,price],i)=>{const q=cart[i]||0;if(q){count+=q;sum+=q*price;html+=`<div class="line"><span>${name} × ${q}</span><b>₹${q*price}</b></div>`}});document.getElementById('cartLines').innerHTML=html||'अभी कोई आइटम नहीं जोड़ा गया।';document.getElementById('total').textContent='कुल: ₹'+sum;document.getElementById('orderBtn').disabled=count===0;menu.forEach((_,i)=>{const q=cart[i]||0;document.getElementById('ctrl'+i).innerHTML=q?`<div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${q}</b><button data-i="${i}" data-d="1">+</button></div>`:'<button class="btn" data-add="'+i+'">ADD</button>'});document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;cart[i]+=+b.dataset.d;if(cart[i]<=0)delete cart[i];render()});document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const i=+b.dataset.add;cart[i]=(cart[i]||0)+1;render()})}
-document.getElementById('orderBtn').onclick=async()=>{const btn=document.getElementById('orderBtn'),msg=document.getElementById('msg');btn.disabled=true;btn.textContent='भेजा जा रहा है...';try{const orderItems=[];let total=0;menu.forEach(([name,price],i)=>{const qty=cart[i]||0;if(qty){orderItems.push({name,price,qty});total+=price*qty}});const orderRef=push(ref(db,'orders'));await set(orderRef,{table:String(table),items:orderItems,total,status:'New',createdAt:serverTimestamp()});msg.style.display='block';msg.textContent='ऑर्डर सफलतापूर्वक भेज दिया गया! ऑर्डर नंबर: '+orderRef.key;Object.keys(cart).forEach(k=>delete cart[k]);render()}catch(e){msg.style.display='block';msg.style.background='#ffebee';msg.textContent='ऑर्डर नहीं भेजा गया: '+e.message+' (Firebase Rules जाँचें)'}finally{btn.textContent='Order Now';btn.disabled=Object.keys(cart).length===0}};
-</script></body></html>
+import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import{getDatabase,ref,push,set,onValue,serverTimestamp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+
+const firebaseConfig={
+apiKey:'AIzaSyA2B-6B35Jf3M4X0iVbfAzK3i9mrIrYmMs',
+authDomain:'menumitra-47eb8.firebaseapp.com',
+databaseURL:'https://menumitra-47eb8-default-rtdb.asia-southeast1.firebasedatabase.app',
+projectId:'menumitra-47eb8',
+storageBucket:'menumitra-47eb8.firebasestorage.app',
+messagingSenderId:'366607835126',
+appId:'1:366607835126:web:76698495d579104432b1d7'
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const HOTEL_ID='-P7r2Aar_qAXk0FL8www';
+const params=new URLSearchParams(location.search);
+const table=params.get('table')||'1';
+
+document.getElementById('tableLabel').textContent='टेबल नंबर: '+table;
+
+let menu=[];
+const cart={};
+const items=document.getElementById('items');
+const menuMessage=document.getElementById('menuMessage');
+
+function render(){
+items.innerHTML='';
+menu.forEach(item=>{
+const box=document.createElement('article');
+box.className='item';
+
+if(item.photo){
+const img=document.createElement('img');
+img.src=item.photo;
+img.alt=item.name;
+box.append(img);
+}
+
+const info=document.createElement('div');
+info.className='info';
+
+const heading=document.createElement('h3');
+heading.textContent=item.name;
+const price=document.createElement('div');
+price.className='price';
+price.textContent='₹'+item.price;
+
+const controls=document.createElement('div');
+const qty=cart[item.id]||0;
+
+if(qty){
+const row=document.createElement('div');
+row.className='qty';
+const minus=document.createElement('button');
+minus.textContent='−';
+minus.onclick=()=>changeQty(item.id,-1);
+const number=document.createElement('b');
+number.textContent=qty;
+const plus=document.createElement('button');
+plus.textContent='+';
+plus.onclick=()=>changeQty(item.id,1);
+row.append(minus,number,plus);
+controls.append(row);
+}else{
+const add=document.createElement('button');
+add.className='btn';
+add.textContent='ADD';
+add.onclick=()=>changeQty(item.id,1);
+controls.append(add);
+}
+
+info.append(heading,price,controls);
+box.append(info);
+items.append(box);
+});
+renderCart();
+}
+
+function changeQty(id,change){
+cart[id]=(cart[id]||0)+change;
+if(cart[id]<=0)delete cart[id];
+render();
+}
+
+function renderCart(){
+let count=0,total=0;
+const lines=document.getElementById('cartLines');
+lines.innerHTML='';
+
+menu.forEach(item=>{
+const qty=cart[item.id]||0;
+if(qty>0){
+count+=qty;
+total+=qty*item.price;
+const line=document.createElement('div');
+line.className='line';
+const name=document.createElement('span');
+name.textContent=item.name+' × '+qty;
+const amount=document.createElement('b');
+amount.textContent='₹'+(qty*item.price);
+line.append(name,amount);
+lines.append(line);
+}
+});
+
+if(count===0)lines.textContent='अभी कोई आइटम नहीं जोड़ा गया।';
+document.getElementById('total').textContent='कुल: ₹'+total;
+document.getElementById('orderBtn').disabled=count===0;
+}
+
+onValue(ref(db,'menus/'+HOTEL_ID+'/items'),snap=>{
+menu=[];
+if(snap.exists()){
+snap.forEach(child=>{
+const data=child.val();
+if(data.available!==false){
+menu.push({
+id:child.key,
+name:data.name,
+price:Number(data.price),
+photo:data.photo||''
+});
+}
+});
+}
+menuMessage.style.display='none';
+if(menu.length===0){
+menuMessage.style.display='block';
+menuMessage.textContent='अभी कोई Menu Item उपलब्ध नहीं है।';
+}
+render();
+},error=>{
+menuMessage.style.display='block';
+menuMessage.textContent='Menu Error: '+error.message;
+});
+
+document.getElementById('orderBtn').onclick=async()=>{
+const btn=document.getElementById('orderBtn');
+const msg=document.getElementById('msg');
+btn.disabled=true;
+btn.textContent='भेजा जा रहा है...';
+
+try{
+const orderItems=[];
+let total=0;
+
+menu.forEach(item=>{
+const qty=cart[item.id]||0;
+if(qty>0){
+orderItems.push({name:item.name,price:item.price,qty});
+total+=item.price*qty;
+}
+});
+
+if(orderItems.length===0)throw new Error('Cart खाली है');
+
+const orderRef=push(ref(db,'orders'));
+await set(orderRef,{
+table:String(table),
+items:orderItems,
+total,
+status:'New',
+createdAt:serverTimestamp()
+});
+
+msg.style.display='block';
+msg.style.background='#e8f6e9';
+msg.textContent='ऑर्डर सफलतापूर्वक भेज दिया गया! Order नंबर: '+orderRef.key;
+
+Object.keys(cart).forEach(k=>delete cart[k]);
+render();
+
+}catch(error){
+msg.style.display='block';
+msg.style.background='#ffebee';
+msg.textContent='ऑर्डर नहीं भेजा गया: '+error.message;
+}finally{
+btn.textContent='Order Now';
+btn.disabled=Object.keys(cart).length===0;
+}
+};
+</script>
+</body>
+</html>
