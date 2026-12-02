@@ -311,7 +311,6 @@ id:child.key,
 });
 });
 
-// सबसे नया Order पहले
 orders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 
 orders.forEach(o=>{
@@ -337,13 +336,43 @@ box.append(status);
 const b=document.createElement('button');
 b.textContent=s;
 
-b.onclick=()=>{
-update(ref(db,'orders/'+id),{status:s});
+b.onclick=async()=>{
+try{
+await update(ref(db,'orders/'+id),{status:s});
+}catch(e){
+alert('Status Update Error: '+e.message);
+}
 };
 
 box.append(b);
 });
 
+const del=document.createElement('button');
+del.className='danger';
+del.textContent='🗑️ Delete Order';
+
+del.onclick=async()=>{
+const yes=confirm(
+'क्या आप सच में यह Order Delete करना चाहते हैं?\\n\\nTable: '+(o.table||'-')+
+'\\nTotal: ₹'+(o.total||0)+
+'\\n\\nDelete करने के बाद Order वापस नहीं आएगा।'
+);
+
+if(!yes)return;
+
+del.disabled=true;
+del.textContent='Deleting...';
+
+try{
+await remove(ref(db,'orders/'+id));
+}catch(e){
+alert('Order Delete नहीं हुआ: '+e.message);
+del.disabled=false;
+del.textContent='🗑️ Delete Order';
+}
+};
+
+box.append(del);
 list.append(box);
 });
 
@@ -351,7 +380,7 @@ list.append(box);
 $('orders').textContent='Orders Error: '+e.message;
 });
 }
-
+  
 </script>
 </body>
 </html>
