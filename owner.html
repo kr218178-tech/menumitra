@@ -221,26 +221,6 @@ try{await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{name:name.trim(),price:
 catch(e){alert(e.message)}
 };
 
-const toggle=document.createElement('button');
-toggle.className='secondary';
-toggle.textContent=item.available?'Unavailable करें':'Available करें';
-toggle.onclick=()=>update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{available:!item.available});
-
-const del=document.createElement('button');
-del.className='danger';
-del.textContent='Delete';
-del.onclick=async()=>{
-if(confirm('क्या यह Item Delete करना है?')){
-try{await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id))}
-catch(e){alert(e.message)}
-}
-};
-box.append(edit,toggle,del);
-list.append(box);
-});
-},e=>{$('menuList').textContent='Menu Error: '+e.message});
-}
-
 function loadOrders(){
 if(orderStop)orderStop();
 orderStop=onValue(ref(db,'orders'),snap=>{
@@ -270,6 +250,26 @@ box.append(b);
 list.append(box);
 });
 },e=>{$('orders').textContent='Orders Error: '+e.message});
+}
+  
+const toggle=document.createElement('button');
+toggle.className='secondary';
+toggle.textContent=item.available?'Unavailable करें':'Available करें';
+toggle.onclick=()=>update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{available:!item.available});
+
+const del=document.createElement('button');
+del.className='danger';
+del.textContent='Delete';
+del.onclick=async()=>{
+if(confirm('क्या यह Item Delete करना है?')){
+try{await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id))}
+catch(e){alert(e.message)}
+}
+};
+box.append(edit,toggle,del);
+list.append(box);
+});
+},e=>{$('menuList').textContent='Menu Error: '+e.message});
 }
 </script>
 </body>
