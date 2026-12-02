@@ -22,10 +22,12 @@ button:disabled{opacity:.5}
 </style>
 </head>
 <body>
+
 <header>
 <h2>MenuMitra</h2>
 <div>Maa Aadya Café ❤️ · Owner Dashboard</div>
 </header>
+
 <main>
 <section class="card" id="loginCard">
 <h3>Owner Login</h3>
@@ -36,6 +38,7 @@ button:disabled{opacity:.5}
 </section>
 
 <section id="dashboard" class="hide">
+
 <div class="card">
 <b>Dashboard चालू है</b>
 <p id="who" class="small"></p>
@@ -64,6 +67,7 @@ button:disabled{opacity:.5}
 <button class="secondary" id="refreshBtn">Refresh Orders</button>
 <div id="orders">Loading...</div>
 </div>
+
 </section>
 </main>
 
@@ -85,6 +89,7 @@ appId:'1:366607835126:web:76698495d579104432b1d7'
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const auth=getAuth(app);
+
 const HOTEL_ID='-P7r2Aar_qAXk0FL8www';
 const ADMIN_UID='NP8aPTvcjbNSDHeoBjHu79VPL5y1';
 
@@ -115,9 +120,13 @@ return result.secure_url;
 
 $('loginBtn').onclick=async()=>{
 try{
-await signInWithEmailAndPassword(auth,$('email').value,$('password').value);
+await signInWithEmailAndPassword(
+auth,$('email').value,$('password').value
+);
 $('message').textContent='Login successful';
-}catch(e){$('message').textContent=e.message}
+}catch(e){
+$('message').textContent=e.message;
+}
 };
 
 $('logoutBtn').onclick=()=>signOut(auth);
@@ -184,23 +193,34 @@ $('addBtn').disabled=false;
 
 function loadMenu(){
 if(menuStop)menuStop();
+
 menuStop=onValue(ref(db,'menus/'+HOTEL_ID+'/items'),snap=>{
 const list=$('menuList');
 list.innerHTML='';
-if(!snap.exists()){list.textContent='अभी कोई Menu Item नहीं है।';return}
+
+if(!snap.exists()){
+list.textContent='अभी कोई Menu Item नहीं है।';
+return;
+}
+
 snap.forEach(child=>{
-const item=child.val(),id=child.key;
+const item=child.val();
+const id=child.key;
+
 const box=document.createElement('div');
 box.className='item';
+
 const title=document.createElement('b');
 title.textContent=item.name+' — ₹'+item.price;
 box.append(title);
+
 if(item.photo){
 const img=document.createElement('img');
 img.src=item.photo;
 img.alt=item.name;
 box.append(document.createElement('br'),img);
 }
+
 const status=document.createElement('p');
 status.className='small';
 status.textContent=item.available?'Available':'Unavailable';
@@ -208,69 +228,130 @@ box.append(status);
 
 const edit=document.createElement('button');
 edit.textContent='Edit';
+
 edit.onclick=async()=>{
 const name=prompt('नया नाम:',item.name);
 if(name===null)return;
+
 const price=prompt('नई कीमत:',item.price);
 if(price===null)return;
+
 const n=Number(price);
-if(!name.trim()||!Number.isFinite(n)||n<=0){alert('सही नाम और कीमत डालें');return}
+
+if(!name.trim()||!Number.isFinite(n)||n<=0){
+alert('सही नाम और कीमत डालें');
+return;
+}
+
 const photo=prompt('Photo URL:',item.photo||'');
 if(photo===null)return;
-try{await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{name:name.trim(),price:n,photo:photo.trim()})}
-catch(e){alert(e.message)}
+
+try{
+await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
+name:name.trim(),
+price:n,
+photo:photo.trim()
+});
+}catch(e){
+alert(e.message);
+}
 };
 
-function loadOrders(){
-if(orderStop)orderStop();
-orderStop=onValue(ref(db,'orders'),snap=>{
-const list=$('orders');
-list.innerHTML='';
-if(!snap.exists()){list.textContent='अभी कोई Order नहीं आया।';return}
-snap.forEach(child=>{
-const o=child.val(),id=child.key;
-const box=document.createElement('div');
-box.className='item';
-const heading=document.createElement('b');
-heading.textContent='Table '+(o.table||'-')+' — ₹'+(o.total||0);
-box.append(heading);
-const lines=document.createElement('p');
-lines.className='small';
-lines.textContent=(o.items||[]).map(x=>x.name+' × '+x.qty).join(', ');
-box.append(lines);
-const status=document.createElement('p');
-status.textContent='Status: '+(o.status||'New');
-box.append(status);
-['Accepted','Preparing','Ready'].forEach(s=>{
-const b=document.createElement('button');
-b.textContent=s;
-b.onclick=()=>update(ref(db,'orders/'+id),{status:s});
-box.append(b);
-});
-list.append(box);
-});
-},e=>{$('orders').textContent='Orders Error: '+e.message});
-}
-  
 const toggle=document.createElement('button');
 toggle.className='secondary';
 toggle.textContent=item.available?'Unavailable करें':'Available करें';
-toggle.onclick=()=>update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{available:!item.available});
+
+toggle.onclick=()=>{
+update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
+available:!item.available
+});
+};
 
 const del=document.createElement('button');
 del.className='danger';
 del.textContent='Delete';
+
 del.onclick=async()=>{
 if(confirm('क्या यह Item Delete करना है?')){
-try{await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id))}
-catch(e){alert(e.message)}
+try{
+await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id));
+}catch(e){
+alert(e.message);
+}
 }
 };
+
 box.append(edit,toggle,del);
 list.append(box);
 });
-},e=>{$('menuList').textContent='Menu Error: '+e.message});
+
+},e=>{
+$('menuList').textContent='Menu Error: '+e.message;
+});
 }
+
+function loadOrders(){
+if(orderStop)orderStop();
+
+orderStop=onValue(ref(db,'orders'),snap=>{
+const list=$('orders');
+list.innerHTML='';
+
+if(!snap.exists()){
+list.textContent='अभी कोई Order नहीं आया।';
+return;
+}
+
+const orders=[];
+
+snap.forEach(child=>{
+orders.push({
+id:child.key,
+...child.val()
+});
+});
+
+// सबसे नया Order पहले
+orders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+orders.forEach(o=>{
+const id=o.id;
+
+const box=document.createElement('div');
+box.className='item';
+
+const heading=document.createElement('b');
+heading.textContent='Table '+(o.table||'-')+' — ₹'+(o.total||0);
+box.append(heading);
+
+const lines=document.createElement('p');
+lines.className='small';
+lines.textContent=(o.items||[]).map(x=>x.name+' × '+x.qty).join(', ');
+box.append(lines);
+
+const status=document.createElement('p');
+status.textContent='Status: '+(o.status||'New');
+box.append(status);
+
+['Accepted','Preparing','Ready'].forEach(s=>{
+const b=document.createElement('button');
+b.textContent=s;
+
+b.onclick=()=>{
+update(ref(db,'orders/'+id),{status:s});
+};
+
+box.append(b);
+});
+
+list.append(box);
+});
+
+},e=>{
+$('orders').textContent='Orders Error: '+e.message;
+});
+}
+
 </script>
 </body>
 </html>
