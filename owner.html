@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="hi">
 <head>
@@ -12,6 +13,7 @@ main{max-width:850px;margin:auto;padding:15px}
 .card,.item{background:white;padding:16px;border-radius:13px;margin:12px 0;box-shadow:0 2px 10px #0001}
 input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
 button{border:0;border-radius:8px;padding:11px 14px;background:#8b3827;color:white;font-weight:bold;margin:4px}
+button:disabled{opacity:.5}
 .secondary{background:#66584f}
 .danger{background:#b3261e}
 .small{font-size:13px;color:#666}
@@ -44,6 +46,9 @@ button{border:0;border-radius:8px;padding:11px 14px;background:#8b3827;color:whi
 <h3>➕ Add Menu Item</h3>
 <input id="itemName" placeholder="Item का नाम">
 <input id="itemPrice" type="number" placeholder="कीमत ₹">
+<label class="small">Gallery से फोटो चुनें:</label>
+<input id="itemFile" type="file" accept="image/*">
+<p class="small">या Photo URL डालें (optional):</p>
 <input id="itemPhoto" placeholder="Photo URL (optional)">
 <button id="addBtn">Add Item</button>
 <p id="menuMessage" class="small"></p>
@@ -82,8 +87,31 @@ const db=getDatabase(app);
 const auth=getAuth(app);
 const HOTEL_ID='-P7r2Aar_qAXk0FL8www';
 const ADMIN_UID='NP8aPTvcjbNSDHeoBjHu79VPL5y1';
+
+const CLOUD_NAME='oyrk9woo';
+const UPLOAD_PRESET='menumitra_upload';
+
 const $=id=>document.getElementById(id);
 let menuStop=null,orderStop=null;
+
+async function uploadPhoto(file){
+const data=new FormData();
+data.append('file',file);
+data.append('upload_preset',UPLOAD_PRESET);
+
+const response=await fetch(
+'https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/image/upload',
+{method:'POST',body:data}
+);
+
+const result=await response.json();
+
+if(!response.ok){
+throw new Error(result.error?.message||'Photo upload failed');
+}
+
+return result.secure_url;
+}
 
 $('loginBtn').onclick=async()=>{
 try{
@@ -115,19 +143,43 @@ $('message').textContent=user?'इस अकाउंट को Admin access न
 $('addBtn').onclick=async()=>{
 const name=$('itemName').value.trim();
 const price=Number($('itemPrice').value);
-const photo=$('itemPhoto').value.trim();
+const file=$('itemFile').files[0];
+let photo=$('itemPhoto').value.trim();
+
 if(!name||!Number.isFinite(price)||price<=0){
 $('menuMessage').textContent='सही नाम और कीमत डालें।';
 return;
 }
+
+if(file&&!file.type.startsWith('image/')){
+$('menuMessage').textContent='कृपया सही Image चुनें।';
+return;
+}
+
 try{
+$('addBtn').disabled=true;
+
+if(file){
+$('menuMessage').textContent='फोटो Upload हो रही है...';
+photo=await uploadPhoto(file);
+}
+
+$('menuMessage').textContent='Menu में Save हो रहा है...';
+
 const newRef=push(ref(db,'menus/'+HOTEL_ID+'/items'));
 await set(newRef,{name,price,photo,available:true});
+
 $('itemName').value='';
 $('itemPrice').value='';
 $('itemPhoto').value='';
-$('menuMessage').textContent='Menu item जोड़ दिया गया!';
-}catch(e){$('menuMessage').textContent=e.message}
+$('itemFile').value='';
+$('menuMessage').textContent='Menu item सफलतापूर्वक जोड़ दिया गया!';
+
+}catch(e){
+$('menuMessage').textContent='Error: '+e.message;
+}finally{
+$('addBtn').disabled=false;
+}
 };
 
 function loadMenu(){
