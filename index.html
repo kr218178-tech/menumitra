@@ -34,7 +34,7 @@ body{margin:0;font-family:Arial,sans-serif;background:#fffaf2;color:#29231e}
 </head>
 <body>
 <header class="hero">
-<h1>Maa Aadya Café ❤️</h1>
+<h1 id="restaurantName">Maa Aadya Café ❤️</h1>
 <p>MenuMitra · Scan • Select • Order</p>
 </header>
 <main class="wrap">
@@ -68,7 +68,14 @@ appId:'1:366607835126:web:76698495d579104432b1d7'
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const HOTEL_ID='-P7r2Aar_qAXk0FL8www';
-const params=new URLSearchParams(location.search);
+const restaurantNameRef=ref(db,'restaurants/'+HOTEL_ID+'/name');
+
+onValue(restaurantNameRef,snap=>{
+if(snap.exists()){
+document.getElementById('restaurantName').textContent=snap.val()+' ❤️';
+}
+});
+  const params=new URLSearchParams(location.search);
 const table=params.get('table')||'1';
 
 document.getElementById('tableLabel').textContent='टेबल नंबर: '+table;
