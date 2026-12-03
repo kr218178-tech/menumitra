@@ -80,6 +80,15 @@ border-radius:12px;
 <h3>➕ Add Menu Item</h3>
 <input id="itemName" placeholder="Item का नाम">
 <input id="itemPrice" type="number" placeholder="कीमत ₹">
+<label class="small">Food Category चुनें:</label>
+<select id="itemCategory" style="width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px">
+<option value="Pizza">🍕 Pizza</option>
+<option value="Burger">🍔 Burger</option>
+<option value="Chinese">🥡 Chinese</option>
+<option value="South Indian">🥘 South Indian</option>
+<option value="Drinks">🥤 Drinks</option>
+<option value="Other">🍽️ Other</option>
+</select>
 <label class="small">Gallery से फोटो चुनें:</label>
 <input id="itemFile" type="file" accept="image/*">
 <p class="small">या Photo URL डालें (optional):</p>
@@ -248,10 +257,19 @@ photo=await uploadPhoto(file);
 $('menuMessage').textContent='Menu में Save हो रहा है...';
 
 const newRef=push(ref(db,'menus/'+HOTEL_ID+'/items'));
-await set(newRef,{name,price,photo,available:true});
+const category=$('itemCategory').value;
+
+await set(newRef,{
+name,
+price,
+photo,
+category,
+available:true
+});
 
 $('itemName').value='';
 $('itemPrice').value='';
+$('itemCategory').value='Pizza';
 $('itemPhoto').value='';
 $('itemFile').value='';
 $('menuMessage').textContent='Menu item सफलतापूर्वक जोड़ दिया गया!';
@@ -283,7 +301,7 @@ const box=document.createElement('div');
 box.className='item';
 
 const title=document.createElement('b');
-title.textContent=item.name+' — ₹'+item.price;
+title.textContent=item.name+' — ₹'+item.price+' | '+(item.category||'Other');
 box.append(title);
 
 if(item.photo){
@@ -318,11 +336,15 @@ return;
 const photo=prompt('Photo URL:',item.photo||'');
 if(photo===null)return;
 
+const category=prompt('Category (Pizza/Burger/Chinese/South Indian/Drinks/Other):',item.category||'Other');
+if(category===null)return;
+
 try{
 await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
 name:name.trim(),
 price:n,
-photo:photo.trim()
+photo:photo.trim(),
+category:category.trim()||'Other'
 });
 }catch(e){
 alert(e.message);
