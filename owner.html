@@ -66,7 +66,16 @@ border-radius:12px;
 <p id="who" class="small"></p>
 <button class="secondary" id="logoutBtn">Logout</button>
 </div>
+<div class="card">
+<h3>⚙️ Restaurant Settings</h3>
 
+<label class="small">Restaurant का नाम</label>
+<input id="restaurantNameInput" placeholder="Restaurant Name">
+
+<button id="saveRestaurantBtn">Save Restaurant Details</button>
+
+<p id="restaurantMessage" class="small"></p>
+</div>
 <div class="card">
 <h3>➕ Add Menu Item</h3>
 <input id="itemName" placeholder="Item का नाम">
@@ -131,7 +140,36 @@ const CLOUD_NAME='oyrk9woo';
 const UPLOAD_PRESET='menumitra_upload';
 
 const $=id=>document.getElementById(id);
-let menuStop=null,orderStop=null;
+$('saveRestaurantBtn').onclick=async()=>{
+const name=$('restaurantNameInput').value.trim();
+
+if(!name){
+$('restaurantMessage').textContent='Restaurant का नाम डालें।';
+return;
+}
+
+try{
+$('saveRestaurantBtn').disabled=true;
+
+await update(ref(db,'restaurants/'+HOTEL_ID),{
+name:name
+});
+
+$('restaurantMessage').textContent='Restaurant Name सफलतापूर्वक Save हो गया!';
+
+}catch(e){
+$('restaurantMessage').textContent='Error: '+e.message;
+}finally{
+$('saveRestaurantBtn').disabled=false;
+}
+};
+
+onValue(ref(db,'restaurants/'+HOTEL_ID+'/name'),snap=>{
+if(snap.exists()){
+$('restaurantNameInput').value=snap.val();
+}
+},{onlyOnce:true});
+  let menuStop=null,orderStop=null;
 
 async function uploadPhoto(file){
 const data=new FormData();
