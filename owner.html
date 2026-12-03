@@ -19,6 +19,20 @@ button:disabled{opacity:.5}
 .small{font-size:13px;color:#666}
 .hide{display:none}
 .item img{width:75px;height:75px;object-fit:cover;border-radius:8px}
+.order-columns{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+}
+.order-column{
+background:#fff;
+padding:12px;
+border-radius:12px;
+min-width:0;
+}
+@media(max-width:600px){
+.order-columns{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -61,13 +75,25 @@ button:disabled{opacity:.5}
 <h3>🍽️ आपका Menu</h3>
 <div id="menuList">Loading...</div>
 </div>
-
 <div class="card">
-<h3>📋 Customer Orders</h3>
+<h3>📋 Order Dashboard</h3>
 <button class="secondary" id="refreshBtn">Refresh Orders</button>
-<div id="orders">Loading...</div>
+
+<div class="order-columns">
+
+<div class="order-column">
+<h3>🆕 New Orders</h3>
+<div id="newOrders">Loading...</div>
 </div>
 
+<div class="order-column">
+<h3>✅ Complete Orders</h3>
+<div id="completeOrders">Loading...</div>
+</div>
+
+</div>
+</div>
+  
 </section>
 </main>
 
@@ -294,11 +320,15 @@ function loadOrders(){
 if(orderStop)orderStop();
 
 orderStop=onValue(ref(db,'orders'),snap=>{
-const list=$('orders');
-list.innerHTML='';
+const newList=$('newOrders');
+const completeList=$('completeOrders');
+
+newList.innerHTML='';
+completeList.innerHTML='';
 
 if(!snap.exists()){
-list.textContent='अभी कोई Order नहीं आया।';
+newList.textContent='अभी कोई नया Order नहीं है।';
+completeList.textContent='अभी कोई Complete Order नहीं है।';
 return;
 }
 
@@ -313,8 +343,12 @@ id:child.key,
 
 orders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 
+let newCount=0;
+let completeCount=0;
+
 orders.forEach(o=>{
 const id=o.id;
+const isComplete=o.status==='Completed';
 
 const box=document.createElement('div');
 box.className='item';
@@ -329,12 +363,20 @@ lines.textContent=(o.items||[]).map(x=>x.name+' × '+x.qty).join(', ');
 box.append(lines);
 
 const status=document.createElement('p');
+status.className='small';
 status.textContent='Status: '+(o.status||'New');
 box.append(status);
+
+if(isComplete){
+completeCount++;
+completeList.append(box);
+}else{
+newCount++;
 
 ['Accepted','Preparing','Ready'].forEach(s=>{
 const b=document.createElement('button');
 b.textContent=s;
+b.className='secondary';
 
 b.onclick=async()=>{
 try{
@@ -347,18 +389,31 @@ alert('Status Update Error: '+e.message);
 box.append(b);
 });
 
+const done=document.createElement('button');
+done.textContent='✓ Complete Order';
+
+done.onclick=async()=>{
+if(!confirm('Kya ye Order Complete ho gaya hai?'))return;
+
+done.disabled=true;
+try{
+await update(ref(db,'orders/'+id),{status:'Completed'});
+}catch(e){
+alert('Error: '+e.message);
+done.disabled=false;
+}
+};
+
+box.append(done);
+newList.append(box);
+}
+
 const del=document.createElement('button');
 del.className='danger';
 del.textContent='🗑️ Delete Order';
 
 del.onclick=async()=>{
-const yes=confirm(
-'क्या आप सच में यह Order Delete करना चाहते हैं?\\n\\nTable: '+(o.table||'-')+
-'\\nTotal: ₹'+(o.total||0)+
-'\\n\\nDelete करने के बाद Order वापस नहीं आएगा।'
-);
-
-if(!yes)return;
+if(!confirm('Kya aap sach mein ye Order Delete karna chahte hain?'))return;
 
 del.disabled=true;
 del.textContent='Deleting...';
@@ -366,20 +421,24 @@ del.textContent='Deleting...';
 try{
 await remove(ref(db,'orders/'+id));
 }catch(e){
-alert('Order Delete नहीं हुआ: '+e.message);
+alert('Order Delete nahi hua: '+e.message);
 del.disabled=false;
 del.textContent='🗑️ Delete Order';
 }
 };
 
 box.append(del);
-list.append(box);
 });
 
+if(newCount===0)newList.textContent='अभी कोई नया Order नहीं है।';
+if(completeCount===0)completeList.textContent='अभी कोई Complete Order नहीं है।';
+
 },e=>{
-$('orders').textContent='Orders Error: '+e.message;
+$('newOrders').textContent='Orders Error: '+e.message;
+$('completeOrders').textContent='Orders Error: '+e.message;
 });
 }
+  
   
 </script>
 </body>
