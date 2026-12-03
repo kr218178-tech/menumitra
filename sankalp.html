@@ -62,6 +62,8 @@ border-radius:15px;padding:16px;margin-top:22px
 </header>
 <main class="wrap">
 <div class="table" id="tableLabel">टेबल नंबर: 1</div>
+<div id="categories" style="display:flex;gap:10px;overflow-x:auto;padding:12px 0;margin-bottom:12px">
+</div>
 <div id="menuMessage" class="msg" style="display:block">Menu लोड हो रहा है...</div>
 <div class="items" id="items"></div>
 <section class="cart">
@@ -110,13 +112,32 @@ const table=params.get('table')||'1';
 document.getElementById('tableLabel').textContent='टेबल नंबर: '+table;
 
 let menu=[];
+let selectedCategory='All';
 const cart={};
 const items=document.getElementById('items');
 const menuMessage=document.getElementById('menuMessage');
-
+function renderCategories(){
+  const box=document.getElementById('categories');
+  const cats=['All',...new Set(menu.map(x=>x.category).filter(Boolean))];
+  box.innerHTML='';
+  cats.forEach(cat=>{
+    const b=document.createElement('button');
+    b.className='btn';
+    b.textContent=cat;
+    b.style.whiteSpace='nowrap';
+    b.style.opacity=cat===selectedCategory?'1':'.7';
+    b.onclick=()=>{
+      selectedCategory=cat;
+      renderCategories();
+      render();
+    };
+    box.append(b);
+  });
+}
 function render(){
 items.innerHTML='';
-menu.forEach(item=>{
+const shownMenu=selectedCategory==='All'?menu:menu.filter(item=>item.category===selectedCategory);
+shownMenu.forEach(item=>{
 const box=document.createElement('article');
 box.className='item';
 
@@ -209,12 +230,14 @@ menu.push({
 id:child.key,
 name:data.name,
 price:Number(data.price),
+category:data.category||'Other',
 photo:data.photo||''
 });
 }
 });
 }
 menuMessage.style.display='none';
+renderCategories();
 if(menu.length===0){
 menuMessage.style.display='block';
 menuMessage.textContent='अभी कोई Menu Item उपलब्ध नहीं है।';
