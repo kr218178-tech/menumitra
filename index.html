@@ -216,7 +216,7 @@ total+=item.price*qty;
 
 if(orderItems.length===0)throw new Error('Cart खाली है');
 
-const orderRef=push(ref(db,'orders'));
+const orderRef=push(ref(db,'orders/'+HOTEL_ID));
 await set(orderRef,{
 table:String(table),
 items:orderItems,
