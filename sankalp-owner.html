@@ -465,7 +465,7 @@ del.disabled=true;
 del.textContent='Deleting...';
 
 try{
-await remove(ref(db,'orders/'+id));
+await remove(ref(db,'orders/'+HOTEL_ID+'/'+id));
 }catch(e){
 alert('Order Delete nahi hua: '+e.message);
 del.disabled=false;
