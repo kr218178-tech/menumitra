@@ -56,6 +56,7 @@ border-radius:15px;padding:16px;margin-top:22px
 </head>
 <body>
 <header class="hero">
+<img id="restaurantLogo" src="https://placehold.co/120x120/123f70/ffffff?text=SANKALP" style="width:100px;height:100px;object-fit:cover;border-radius:50%;border:3px solid #d9ad58;margin-bottom:12px">
 <h1 id="restaurantName">Sankalp Family Restaurant ❤️</h1>
 <p>MenuMitra · Scan • Select • Order</p>
 </header>
@@ -91,7 +92,13 @@ const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const HOTEL_ID='sankalp-ujjain-2026';
 const restaurantNameRef=ref(db,'restaurants/'+HOTEL_ID+'/name');
+const restaurantLogoRef=ref(db,'restaurants/'+HOTEL_ID+'/logo');
 
+onValue(restaurantLogoRef,snap=>{
+if(snap.exists()){
+document.getElementById('restaurantLogo').src=snap.val();
+}
+});
 onValue(restaurantNameRef,snap=>{
 if(snap.exists()){
 document.getElementById('restaurantName').textContent=snap.val()+' ❤️';
