@@ -365,7 +365,7 @@ $('menuList').textContent='Menu Error: '+e.message;
 function loadOrders(){
 if(orderStop)orderStop();
 
-orderStop=onValue(ref(db,'orders'),snap=>{
+orderStop=onValue(ref(db,'orders/'+HOTEL_ID),snap=>{
 const newList=$('newOrders');
 const completeList=$('completeOrders');
 
@@ -426,7 +426,7 @@ b.className='secondary';
 
 b.onclick=async()=>{
 try{
-await update(ref(db,'orders/'+id),{status:s});
+await update(ref(db,'orders/'+HOTEL_ID+'/'+id),{status:s});
 }catch(e){
 alert('Status Update Error: '+e.message);
 }
@@ -443,7 +443,7 @@ if(!confirm('Kya ye Order Complete ho gaya hai?'))return;
 
 done.disabled=true;
 try{
-await update(ref(db,'orders/'+id),{status:'Completed'});
+await update(ref(db,'orders/'+HOTEL_ID+'/'+id),{status:'Completed'});
 }catch(e){
 alert('Error: '+e.message);
 done.disabled=false;
