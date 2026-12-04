@@ -69,7 +69,18 @@ border-radius:15px;padding:16px;margin-top:22px
 <section class="cart">
 <h2>🛒 आपका Cart</h2>
 <div id="cartLines">अभी कोई आइटम नहीं जोड़ा गया।</div>
-<div class="total" id="total">कुल: ₹0</div>
+<div class="line">
+  <span>Subtotal</span>
+  <b id="subtotal">₹0</b>
+</div>
+
+<div class="line">
+  <span id="gstLabel">GST (0%)</span>
+  <b id="gstAmount">₹0</b>
+</div>
+
+<div class="total" id="total">Grand Total: ₹0</div>
+
 <button class="btn full" id="orderBtn" disabled>Order Now</button>
 <div class="msg" id="msg"></div>
 </section>
@@ -93,6 +104,16 @@ appId:'1:366607835126:web:76698495d579104432b1d7'
 const app=initializeApp(firebaseConfig);
 const db=getDatabase(app);
 const HOTEL_ID='sankalp-ujjain-2026';
+
+let gstEnabled=false;
+let gstRate=0;
+
+onValue(ref(db,'restaurants/'+HOTEL_ID+'/gst'),snap=>{
+  const settings=snap.val()||{};
+  gstEnabled=settings.enabled===true;
+  gstRate=Number(settings.rate)||0;
+  renderCart();
+});
 const restaurantNameRef=ref(db,'restaurants/'+HOTEL_ID+'/name');
 const restaurantLogoRef=ref(db,'restaurants/'+HOTEL_ID+'/logo');
 
@@ -193,9 +214,8 @@ cart[id]=(cart[id]||0)+change;
 if(cart[id]<=0)delete cart[id];
 render();
 }
-
 function renderCart(){
-let count=0,total=0;
+let count=0,subtotal=0;
 const lines=document.getElementById('cartLines');
 lines.innerHTML='';
 
@@ -203,7 +223,7 @@ menu.forEach(item=>{
 const qty=cart[item.id]||0;
 if(qty>0){
 count+=qty;
-total+=qty*item.price;
+subtotal+=qty*item.price;
 const line=document.createElement('div');
 line.className='line';
 const name=document.createElement('span');
@@ -214,6 +234,18 @@ line.append(name,amount);
 lines.append(line);
 }
 });
+
+if(count===0)lines.textContent='अभी कोई आइटम नहीं जोड़ा गया।';
+
+const gstAmount=gstEnabled ? subtotal*gstRate/100 : 0;
+const grandTotal=subtotal+gstAmount;
+
+document.getElementById('subtotal').textContent='₹'+subtotal.toFixed(2);
+document.getElementById('gstLabel').textContent='GST ('+(gstEnabled?gstRate:0)+'%)';
+document.getElementById('gstAmount').textContent='₹'+gstAmount.toFixed(2);
+document.getElementById('total').textContent='Grand Total: ₹'+grandTotal.toFixed(2);
+document.getElementById('orderBtn').disabled=count===0;
+}
 
 if(count===0)lines.textContent='अभी कोई आइटम नहीं जोड़ा गया।';
 document.getElementById('total').textContent='कुल: ₹'+total;
@@ -268,11 +300,18 @@ total+=item.price*qty;
 
 if(orderItems.length===0)throw new Error('Cart खाली है');
 
+const gstAmount=gstEnabled ? total*gstRate/100 : 0;
+const grandTotal=total+gstAmount;
+
 const orderRef=push(ref(db,'orders/'+HOTEL_ID));
 await set(orderRef,{
 table:String(table),
 items:orderItems,
-total,
+subtotal:total,
+gstEnabled,
+gstRate:gstEnabled?gstRate:0,
+gstAmount,
+total:grandTotal,
 status:'New',
 createdAt:serverTimestamp()
 });
