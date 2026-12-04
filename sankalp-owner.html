@@ -77,6 +77,22 @@ border-radius:12px;
 <p id="restaurantMessage" class="small"></p>
 </div>
 <div class="card">
+
+<h3>🧾 GST Settings</h3>
+
+<label class="small">
+<input type="checkbox" id="gstToggle" style="width:auto">
+ GST चालू करें
+</label>
+
+<label class="small">GST Rate (%)</label>
+<input id="gstRateInput" type="number" min="0" max="100" step="0.01" placeholder="GST Rate डालें">
+
+<button id="saveGstBtn">Save GST Settings</button>
+
+<p id="gstMessage" class="small"></p>
+</div>
+<div class="card">  
 <h3>➕ Add Menu Item</h3>
 <input id="itemName" placeholder="Item का नाम">
 <input id="itemPrice" type="number" placeholder="कीमत ₹">
@@ -147,32 +163,60 @@ const ADMIN_UID='pS2IYXgFFvfkvL4FdDMeGcfGo0a2';
 
 const CLOUD_NAME='oyrk9woo';
 const UPLOAD_PRESET='menumitra_upload';
-
 const $=id=>document.getElementById(id);
-$('saveRestaurantBtn').onclick=async()=>{
-const name=$('restaurantNameInput').value.trim();
+const gstRef=ref(db,'restaurants/'+HOTEL_ID+'/gst');
 
-if(!name){
-$('restaurantMessage').textContent='Restaurant का नाम डालें।';
-return;
-}
-
-try{
-$('saveRestaurantBtn').disabled=true;
-
-await update(ref(db,'restaurants/'+HOTEL_ID),{
-name:name
+onValue(gstRef,snap=>{
+  const settings=snap.val()||{};
+  $('gstToggle').checked=settings.enabled===true;
+  $('gstRateInput').value=settings.rate??'';
 });
 
-$('restaurantMessage').textContent='Restaurant Name सफलतापूर्वक Save हो गया!';
+$('saveGstBtn').onclick=async()=>{
+  const enabled=$('gstToggle').checked;
+  const rate=Number($('gstRateInput').value);
 
-}catch(e){
-$('restaurantMessage').textContent='Error: '+e.message;
-}finally{
-$('saveRestaurantBtn').disabled=false;
-}
+  if(enabled && (!Number.isFinite(rate)||rate<=0||rate>100)){
+    $('gstMessage').textContent='सही GST Rate डालें।';
+    return;
+  }
+
+  try{
+    $('saveGstBtn').disabled=true;
+    await set(gstRef,{
+      enabled,
+      rate:enabled?rate:0
+    });
+    $('gstMessage').textContent='GST Settings सफलतापूर्वक Save हो गई!';
+  }catch(e){
+    $('gstMessage').textContent='Error: '+e.message;
+  }finally{
+    $('saveGstBtn').disabled=false;
+  }
 };
+$('saveRestaurantBtn').onclick=async()=>{
+  const name=$('restaurantNameInput').value.trim();
 
+  if(!name){
+    $('restaurantMessage').textContent='Restaurant का नाम डालें।';
+    return;
+  }
+
+  try{
+    $('saveRestaurantBtn').disabled=true;
+
+    await update(ref(db,'restaurants/'+HOTEL_ID),{
+      name:name
+    });
+
+    $('restaurantMessage').textContent='Restaurant Name सफलतापूर्वक Save हो गया!';
+
+  }catch(e){
+    $('restaurantMessage').textContent='Error: '+e.message;
+  }finally{
+    $('saveRestaurantBtn').disabled=false;
+  }
+};
 onValue(ref(db,'restaurants/'+HOTEL_ID+'/name'),snap=>{
 if(snap.exists()){
 $('restaurantNameInput').value=snap.val();
