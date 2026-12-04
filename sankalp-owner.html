@@ -468,7 +468,18 @@ box.className='item';
 const heading=document.createElement('b');
 heading.textContent='Table '+(o.table||'-')+' — ₹'+(o.total||0);
 box.append(heading);
+const gstInfo=document.createElement('p');
+gstInfo.className='small';
 
+const subtotal=o.subtotal??o.total??0;
+const gstAmount=o.gstAmount||0;
+
+gstInfo.textContent=
+'Food Subtotal: ₹'+subtotal+
+' | GST: '+(o.gstEnabled?(o.gstRate||0)+'% — ₹'+gstAmount:'₹0')+
+' | Grand Total: ₹'+(o.total||0);
+
+box.append(gstInfo);
 const lines=document.createElement('p');
 lines.className='small';
 lines.textContent=(o.items||[]).map(x=>x.name+' × '+x.qty).join(', ');
