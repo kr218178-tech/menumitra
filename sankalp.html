@@ -247,11 +247,6 @@ document.getElementById('total').textContent='Grand Total: ₹'+grandTotal.toFix
 document.getElementById('orderBtn').disabled=count===0;
 }
 
-if(count===0)lines.textContent='अभी कोई आइटम नहीं जोड़ा गया।';
-document.getElementById('total').textContent='कुल: ₹'+total;
-document.getElementById('orderBtn').disabled=count===0;
-}
-
 onValue(ref(db,'menus/'+HOTEL_ID+'/items'),snap=>{
 menu=[];
 if(snap.exists()){
