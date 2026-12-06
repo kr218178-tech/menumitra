@@ -513,107 +513,142 @@ $('addBtn').disabled=false;
 };
 
 function loadMenu(){
-if(menuStop)menuStop();
+  if(menuStop)menuStop();
 
-menuStop=onValue(ref(db,'menus/'+HOTEL_ID+'/items'),snap=>{
-const list=$('menuList');
-list.innerHTML='';
+  menuStop=onValue(ref(db,'menus/'+HOTEL_ID+'/items'),snap=>{
+    const list=$('menuList');
+    list.innerHTML='';
 
-if(!snap.exists()){
-list.textContent='अभी कोई Menu Item नहीं है।';
-return;
+    if(!snap.exists()){
+      list.textContent='अभी कोई Menu Item नहीं है।';
+      return;
+    }
+
+    const categories={};
+
+    snap.forEach(child=>{
+      const item=child.val();
+      const category=item.category||'Other';
+
+      if(!categories[category]){
+        categories[category]=[];
+      }
+
+      categories[category].push({
+        id:child.key,
+        ...item
+      });
+    });
+
+    Object.keys(categories).sort().forEach(category=>{
+      const items=categories[category];
+
+      const folder=document.createElement('details');
+      folder.className='card';
+      folder.style.margin='12px 0';
+
+      const heading=document.createElement('summary');
+      heading.style.cursor='pointer';
+      heading.style.fontWeight='bold';
+      heading.style.color='#123f70';
+      heading.style.padding='5px';
+
+      heading.textContent='📁 '+category+' ('+items.length+' Items)';
+      folder.append(heading);
+
+      items.forEach(item=>{
+        const id=item.id;
+
+        const box=document.createElement('div');
+        box.className='item';
+
+        const title=document.createElement('b');
+        title.textContent=item.name+' — ₹'+item.price;
+        box.append(title);
+
+        if(item.photo){
+          const img=document.createElement('img');
+          img.src=item.photo;
+          img.alt=item.name;
+          box.append(document.createElement('br'),img);
+        }
+
+        const status=document.createElement('p');
+        status.className='small';
+        status.textContent=item.available?'Available':'Unavailable';
+        box.append(status);
+
+        const edit=document.createElement('button');
+        edit.textContent='Edit';
+
+        edit.onclick=async()=>{
+          const name=prompt('नया नाम:',item.name);
+          if(name===null)return;
+
+          const price=prompt('नई कीमत:',item.price);
+          if(price===null)return;
+
+          const n=Number(price);
+
+          if(!name.trim()||!Number.isFinite(n)||n<=0){
+            alert('सही नाम और कीमत डालें');
+            return;
+          }
+
+          const photo=prompt('Photo URL:',item.photo||'');
+          if(photo===null)return;
+
+          const category=prompt('नई Category का नाम लिखें:',item.category||'Other');
+          if(category===null)return;
+
+          try{
+            await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
+              name:name.trim(),
+              price:n,
+              photo:photo.trim(),
+              category:category.trim()||'Other'
+            });
+          }catch(e){
+            alert(e.message);
+          }
+        };
+
+        const toggle=document.createElement('button');
+        toggle.className='secondary';
+        toggle.textContent=item.available?'Unavailable करें':'Available करें';
+
+        toggle.onclick=()=>{
+          update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
+            available:!item.available
+          });
+        };
+
+        const del=document.createElement('button');
+        del.className='danger';
+        del.textContent='Delete';
+
+        del.onclick=async()=>{
+          if(confirm('क्या यह Item Delete करना है?')){
+            try{
+              await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id));
+            }catch(e){
+              alert(e.message);
+            }
+          }
+        };
+
+        box.append(edit,toggle,del);
+        folder.append(box);
+      });
+
+      list.append(folder);
+    });
+
+  },e=>{
+    $('menuList').textContent='Menu Error: '+e.message;
+  });
 }
-
-snap.forEach(child=>{
-const item=child.val();
-const id=child.key;
-
-const box=document.createElement('div');
-box.className='item';
-
-const title=document.createElement('b');
-title.textContent=item.name+' — ₹'+item.price+' | '+(item.category||'Other');
-box.append(title);
-
-if(item.photo){
-const img=document.createElement('img');
-img.src=item.photo;
-img.alt=item.name;
-box.append(document.createElement('br'),img);
-}
-
-const status=document.createElement('p');
-status.className='small';
-status.textContent=item.available?'Available':'Unavailable';
-box.append(status);
-
-const edit=document.createElement('button');
-edit.textContent='Edit';
-
-edit.onclick=async()=>{
-const name=prompt('नया नाम:',item.name);
-if(name===null)return;
-
-const price=prompt('नई कीमत:',item.price);
-if(price===null)return;
-
-const n=Number(price);
-
-if(!name.trim()||!Number.isFinite(n)||n<=0){
-alert('सही नाम और कीमत डालें');
-return;
-}
-
-const photo=prompt('Photo URL:',item.photo||'');
-if(photo===null)return;
-
-const category=prompt('नई Category का नाम लिखें:',item.category||'Other');
-if(category===null)return;
-
-try{
-await update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
-name:name.trim(),
-price:n,
-photo:photo.trim(),
-category:category.trim()||'Other'
-});
-}catch(e){
-alert(e.message);
-}
-};
-
-const toggle=document.createElement('button');
-toggle.className='secondary';
-toggle.textContent=item.available?'Unavailable करें':'Available करें';
-
-toggle.onclick=()=>{
-update(ref(db,'menus/'+HOTEL_ID+'/items/'+id),{
-available:!item.available
-});
-};
-
-const del=document.createElement('button');
-del.className='danger';
-del.textContent='Delete';
-
-del.onclick=async()=>{
-if(confirm('क्या यह Item Delete करना है?')){
-try{
-await remove(ref(db,'menus/'+HOTEL_ID+'/items/'+id));
-}catch(e){
-alert(e.message);
-}
-}
-};
-
-box.append(edit,toggle,del);
-list.append(box);
-});
-
-},e=>{
-$('menuList').textContent='Menu Error: '+e.message;
-});
-}
+  
 
 function loadOrders(){
 if(orderStop)orderStop();
