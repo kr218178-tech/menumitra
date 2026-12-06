@@ -130,6 +130,9 @@ border-radius:12px;
 
 <div class="order-column">
 <h3>✅ Complete Orders</h3>
+<button class="danger" id="clearCompletedBtn">
+🗑️ Clear All
+</button>
 <div id="completeOrders">Loading...</div>
 </div>
 
@@ -141,7 +144,7 @@ border-radius:12px;
 
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import{getDatabase,ref,push,set,update,remove,onValue}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+import{getDatabase,ref,push,set,update,remove,onValue,get}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 
 const firebaseConfig={
@@ -256,7 +259,49 @@ $('message').textContent=e.message;
 
 $('logoutBtn').onclick=()=>signOut(auth);
 $('refreshBtn').onclick=()=>loadOrders();
+$('clearCompletedBtn').onclick=async()=>{
+  if(!confirm('क्या आप सभी Completed Orders हटाना चाहते हैं?'))return;
 
+  const btn=$('clearCompletedBtn');
+  btn.disabled=true;
+  btn.textContent='Deleting...';
+
+  try{
+    const snap=await get(ref(db,'orders/'+HOTEL_ID));
+
+    if(!snap.exists()){
+      alert('कोई Order नहीं मिला।');
+      return;
+    }
+
+    const tasks=[];
+
+    snap.forEach(child=>{
+      const order=child.val();
+
+      if(order.status==='Completed'){
+        tasks.push(
+          remove(ref(db,'orders/'+HOTEL_ID+'/'+child.key))
+        );
+      }
+    });
+
+    if(tasks.length===0){
+      alert('कोई Completed Order नहीं है।');
+      return;
+    }
+
+    await Promise.all(tasks);
+
+    alert(tasks.length+' Completed Orders Delete हो गए!');
+
+  }catch(e){
+    alert('Error: '+e.message);
+  }finally{
+    btn.disabled=false;
+    btn.textContent='🗑️ Clear All';
+  }
+};
 onAuthStateChanged(auth,user=>{
 if(user&&user.uid===ADMIN_UID){
 $('loginCard').classList.add('hide');
