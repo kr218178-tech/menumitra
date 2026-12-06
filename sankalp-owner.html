@@ -194,12 +194,41 @@ input:focus,select:focus{
 <input id="itemPrice" type="number" placeholder="कीमत ₹">
 <label class="small">Food Category चुनें:</label>
 <select id="itemCategory" style="width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:8px">
-<option value="Pizza">🍕 Pizza</option>
-<option value="Burger">🍔 Burger</option>
-<option value="Chinese">🥡 Chinese</option>
-<option value="South Indian">🥘 South Indian</option>
-<option value="Drinks">🥤 Drinks</option>
-<option value="Other">🍽️ Other</option>
+
+<option value="Cold Coffee">Cold Coffee</option>
+<option value="Iced Coffee">Iced Coffee</option>
+<option value="Tea">Tea</option>
+<option value="Hot Coffee">Hot Coffee</option>
+<option value="Slush">Slush</option>
+<option value="Shakes">Shakes</option>
+<option value="Ice Tea">Ice Tea</option>
+<option value="Hot Drinks">Hot Drinks</option>
+<option value="Black Coffee">Black Coffee</option>
+<option value="Mocktails">Mocktails</option>
+<option value="Sandwich">Sandwich</option>
+<option value="Spicy Sandwich">Spicy Sandwich</option>
+<option value="90Z Special Sandwich">90Z Special Sandwich</option>
+<option value="Club Sandwich">Club Sandwich</option>
+<option value="Burger">Burger</option>
+<option value="Momos">Momos</option>
+<option value="Fries">Fries</option>
+<option value="90Z Specials">90Z Specials</option>
+<option value="Desi Snacks">Desi Snacks</option>
+<option value="Toast">Toast</option>
+<option value="Garlic Bread">Garlic Bread</option>
+<option value="Wrap">Wrap</option>
+<option value="Masala Bun">Masala Bun</option>
+<option value="Biryani & Rice">Biryani & Rice</option>
+<option value="Maggi">Maggi</option>
+<option value="Jain Food">Jain Food</option>
+<option value="Chinese">Chinese</option>
+<option value="Pasta">Pasta</option>
+<option value="Healthy Food">Healthy Food</option>
+<option value="Yummy Nachos">Yummy Nachos</option>
+<option value="Wedges">Wedges</option>
+<option value="Bhel">Bhel</option>
+<option value="Extras">Extras</option>
+  
 </select>
 <label class="small">Gallery से फोटो चुनें:</label>
 <input id="itemFile" type="file" accept="image/*">
@@ -454,7 +483,7 @@ available:true
 
 $('itemName').value='';
 $('itemPrice').value='';
-$('itemCategory').value='Pizza';
+$('itemCategory').value='Cold Coffee';
 $('itemPhoto').value='';
 $('itemFile').value='';
 $('menuMessage').textContent='Menu item सफलतापूर्वक जोड़ दिया गया!';
@@ -521,7 +550,7 @@ return;
 const photo=prompt('Photo URL:',item.photo||'');
 if(photo===null)return;
 
-const category=prompt('Category (Pizza/Burger/Chinese/South Indian/Drinks/Other):',item.category||'Other');
+const category=prompt('नई Category का नाम लिखें:',item.category||'Other');
 if(category===null)return;
 
 try{
