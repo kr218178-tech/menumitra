@@ -686,9 +686,95 @@ const done=document.createElement('button');
 done.textContent='✓ Complete Order';
 const print=document.createElement('button');
 print.textContent='🖨️ Print Bill';
+print.onclick=async()=>{
+  const billWindow=window.open('','_blank','width=380,height=700');
 
-print.onclick=()=>{
-  alert('Billing System जल्द तैयार होगा।');
+  if(!billWindow){
+    alert('Print Preview खोलने के लिए Popup allow करें।');
+    return;
+  }
+
+  try{
+    const restaurantName='90Z Coffee';
+
+    const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[ch]));
+
+    const itemRows=(o.items||[]).map(item=>`
+      <div class="row item">
+        <span>${esc(item.name)} × ${Number(item.qty)||0}</span>
+        <b>₹${((Number(item.price)||0)*(Number(item.qty)||0)).toFixed(2)}</b>
+      </div>
+    `).join('');
+
+    const subtotal=Number(o.subtotal??0);
+    const gstAmount=Number(o.gstAmount??0);
+    const total=Number(o.total??subtotal+gstAmount);
+
+    const gstLabel=o.gstEnabled
+      ? 'GST ('+(Number(o.gstRate)||0)+'%)'
+      : 'GST';
+
+    billWindow.document.write(`
+      <!doctype html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>90Z Coffee Bill</title>
+        <style>
+          @page{size:58mm auto;margin:2mm}
+          *{box-sizing:border-box}
+          body{
+            width:54mm;
+            margin:0 auto;
+            font-family:Arial,sans-serif;
+            color:#000;
+            font-size:12px;
+          }
+          h2{text-align:center;font-size:18px;margin:0 0 4px}
+          .center{text-align:center}
+          hr{border:0;border-top:1px dashed #000;margin:7px 0}
+          .row{display:flex;justify-content:space-between;gap:5px}
+          .item{margin:6px 0}
+          .total{font-size:15px}
+          button{width:100%;padding:10px;margin-top:12px}
+          @media print{button{display:none}}
+        </style>
+      </head>
+      <body>
+        <h2>${restaurantName}</h2>
+        <div class="center">Powered by MenuMitra</div>
+        <hr>
+        <div class="center"><b>TAX / FOOD BILL</b></div>
+        <p>Table: ${esc(o.table||'-')}</p>
+        <p>Order: ${esc(id)}</p>
+        <p>Date: ${esc(new Date(o.createdAt||Date.now()).toLocaleString('en-IN'))}</p>
+        <hr>
+        <div class="row"><b>Item</b><b>Amount</b></div>
+        ${itemRows}
+        <hr>
+        <div class="row"><span>Subtotal</span><b>₹${subtotal.toFixed(2)}</b></div>
+        <div class="row"><span>${gstLabel}</span><b>₹${gstAmount.toFixed(2)}</b></div>
+        <hr>
+        <div class="row total">
+          <b>Grand Total</b>
+          <b>₹${total.toFixed(2)}</b>
+        </div>
+        <hr>
+        <div class="center"><b>Thank You! Visit Again ❤️</b></div>
+        <button onclick="window.print()">Print Bill</button>
+      </body>
+      </html>
+    `);
+
+    billWindow.document.close();
+
+  }catch(e){
+    billWindow.close();
+    alert('Bill Preview Error: '+e.message);
+  }
 };
 done.onclick=async()=>{
 if(!confirm('Kya ye Order Complete ho gaya hai?'))return;
