@@ -239,6 +239,23 @@ input:focus,select:focus{
 </div>
 
 <div class="card">
+<h3>📦 Bulk Add Menu Items</h3>
+<p class="small">
+एक लाइन में एक Item लिखें:
+Item Name | Price | Category
+</p>
+
+<textarea id="bulkItems"
+placeholder="Cold Frappe | 110 | Cold Coffee
+Chocolate Frappe | 130 | Cold Coffee"
+style="width:100%;height:180px;padding:12px;border:1px solid #cbd8e7;border-radius:9px;font-family:Arial">
+</textarea>
+
+<button id="bulkAddBtn">📥 सभी Items Save करें</button>
+<p id="bulkMessage" class="small"></p>
+</div>
+
+<div class="card">
 <h3>🍽️ आपका Menu</h3>
 <div id="menuList">Loading...</div>
 </div>
@@ -822,6 +839,71 @@ $('completeOrders').textContent='Orders Error: '+e.message;
 });
 }
   
+
+$('bulkAddBtn').onclick=async()=>{
+  const text=$('bulkItems').value.trim();
+
+  if(!text){
+    $('bulkMessage').textContent='पहले Items लिखें।';
+    return;
+  }
+
+  const lines=text.split('\n');
+  const items=[];
+  const errors=[];
+
+  lines.forEach((line,index)=>{
+    const parts=line.split('|').map(x=>x.trim());
+
+    if(parts.length!==3||!parts[0]||!parts[2]){
+      errors.push('Line '+(index+1)+' गलत है।');
+      return;
+    }
+
+    const price=Number(parts[1]);
+
+    if(!Number.isFinite(price)||price<=0){
+      errors.push('Line '+(index+1)+' की कीमत गलत है।');
+      return;
+    }
+
+    items.push({
+      name:parts[0],
+      price,
+      category:parts[2],
+      photo:'',
+      available:true
+    });
+  });
+
+  if(errors.length){
+    $('bulkMessage').textContent=errors.join(' ');
+    return;
+  }
+
+  const btn=$('bulkAddBtn');
+  btn.disabled=true;
+  btn.textContent='Saving...';
+
+  try{
+    const tasks=items.map(item=>
+      set(push(ref(db,'menus/'+HOTEL_ID+'/items')),item)
+    );
+
+    await Promise.all(tasks);
+
+    $('bulkMessage').textContent=
+      items.length+' Items सफलतापूर्वक Save हो गए!';
+
+    $('bulkItems').value='';
+
+  }catch(e){
+    $('bulkMessage').textContent='Error: '+e.message;
+  }finally{
+    btn.disabled=false;
+    btn.textContent='📥 सभी Items Save करें';
+  }
+};
   
 </script>
 </body>
