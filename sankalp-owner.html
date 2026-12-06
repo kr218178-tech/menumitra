@@ -684,7 +684,12 @@ box.append(b);
 
 const done=document.createElement('button');
 done.textContent='✓ Complete Order';
+const print=document.createElement('button');
+print.textContent='🖨️ Print Bill';
 
+print.onclick=()=>{
+  alert('Billing System जल्द तैयार होगा।');
+};
 done.onclick=async()=>{
 if(!confirm('Kya ye Order Complete ho gaya hai?'))return;
 
@@ -697,7 +702,7 @@ done.disabled=false;
 }
 };
 
-box.append(done);
+box.append(done,print);
 newList.append(box);
 }
 
@@ -719,7 +724,6 @@ del.disabled=false;
 del.textContent='🗑️ Delete Order';
 }
 };
-
 box.append(del);
 });
 
